@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MAGIC SPIN - COMPACT</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --cyan:   #00f5ff;
+  --blue:   #0066ff;
+  --pink:   #ff00aa;
+  --bg:     #03030f;
+  --panel:  rgba(4,8,26,0.85);
+  --border: rgba(0,245,255,0.3);
+  --dim:    rgba(160,210,240,0.5);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 100%; min-height: 100vh;
+  overflow-x: hidden; background: var(--bg);
+  font-family: 'Rajdhani', sans-serif; color: #e0f7ff;
+}
+
+#bg-grid {
+  position: fixed; inset: 0;
+  background-image: linear-gradient(rgba(0,245,255,0.05) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0,245,255,0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+  z-index: 0;
+}
+
+.page { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 10px; }
+
+.hero { width: 100%; max-width: 900px; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px 10px; }
+
+.title {
+  font-family: 'Orbitron', sans-serif; font-size: clamp(1.5rem, 5vw, 2.5rem);
+  font-weight: 900; letter-spacing: 0.2em; color: var(--cyan);
+  text-shadow: 0 0 15px rgba(0,245,255,0.6);
+  text-align: center;
+}
+
+.main { 
+  display: flex; gap: 20px; align-items: flex-start; justify-content: center; 
+  flex-wrap: wrap; width: 100%; 
+}
+
+/* PANNELLO LISTA COMPATTO */
+.panel {
+  background: var(--panel); border: 1px solid var(--border);
+  border-radius: 16px; padding: 15px; backdrop-filter: blur(15px);
+  width: 100%; max-width: 280px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+
+.word-row {
+  display: flex; align-items: center; gap: 8px;
+  height: 0; opacity: 0; overflow: hidden;
+  transform: translateX(-20px);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1);
+}
+.word-row.visible { height: 38px; opacity: 1; margin-bottom: 8px; transform: translateX(0); }
+
+.word-input {
+  flex: 1; background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 10px; color: white; font-family: 'Rajdhani'; font-size: 0.9rem;
+}
+.word-input:focus { border-color: var(--cyan); outline: none; }
+
+.btn-del {
+  background: rgba(255, 0, 170, 0.1); border: 1px solid var(--pink);
+  border-radius: 4px; color: var(--pink); width: 26px; height: 26px;
+  cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center;
+}
+.btn-del:hover { background: var(--pink); color: white; }
+
+#btnAdd {
+  width: 100%; padding: 8px; border-radius: 6px; border: 1px dashed var(--dim);
+  background: transparent; color: var(--dim); cursor: pointer;
+  font-family: 'Orbitron'; font-size: 0.6rem; margin-bottom: 10px;
+}
+
+.btn-spin {
+  width: 100%; padding: 12px; border-radius: 10px; border: none;
+  background: linear-gradient(45deg, var(--blue), var(--cyan));
+  color: white; font-family: 'Orbitron'; font-weight: 800; font-size: 1rem;
+  cursor: pointer; box-shadow: 0 4px 12px rgba(0,102,255,0.3);
+}
+
+/* RUOTA RIDIMENSIONATA */
+.wheel-area { display: flex; flex-direction: column; align-items: center; }
+.wheel-wrap { position: relative; width: 340px; height: 340px; }
+canvas#wheel { width: 100%; height: 100%; }
+
+.arrow {
+  position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+  z-index: 10; width: 0; height: 0; 
+  border-left: 12px solid transparent; border-right: 12px solid transparent;
+  border-top: 24px solid var(--cyan); filter: drop-shadow(0 0 8px var(--cyan));
+}
+
+#resultVal {
+  margin-top: 15px; font-family: 'Orbitron'; font-size: 1.8rem;
+  color: #fff; text-shadow: 0 0 10px var(--cyan);
+  text-align: center; min-height: 2.5rem; text-transform: uppercase;
+}
+
+@media (max-width: 600px) {
+  .wheel-wrap { width: 280px; height: 280px; }
+  .panel { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+<div id="bg-grid"></div>
+
+<div class="page">
+  <section class="hero">
+    <div class="title">MAGIC SPIN</div>
+    
+    <div class="main">
+      <div class="panel">
+        <div id="wordList"></div>
+        <button id="btnAdd">+ AGGIUNGI</button>
+        <button class="btn-spin" id="btnSpin">GIRA</button>
+        <div style="text-align:center;">
+          <button id="btnReset" style="background:none; border:none; color:var(--pink); font-size:0.6rem; cursor:pointer; margin-top:10px; font-family:Orbitron;">RESET</button>
+        </div>
+      </div>
+
+      <div class="wheel-area">
+        <div class="wheel-wrap">
+          <div class="arrow"></div>
+          <canvas id="wheel"></canvas>
+        </div>
+        <div id="resultVal">---</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const MAX = 12;
+const COLORS = [
+  { main: '#00f5ff', bg: 'rgba(0,245,255,0.25)' },
+  { main: '#ff00aa', bg: 'rgba(255,0,170,0.25)' },
+  { main: '#00ff9d', bg: 'rgba(0,255,157,0.25)' },
+  { main: '#9900ff', bg: 'rgba(153,0,255,0.25)' },
+  { main: '#ffcc00', bg: 'rgba(255,204,0,0.25)' },
+  { main: '#0066ff', bg: 'rgba(0,102,255,0.25)' }
+];
+
+let options = [];
+let angle = 0;
+let isSpinning = false;
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const wordListEl = document.getElementById('wordList');
+const resultVal = document.getElementById('resultVal');
+
+function initCanvas() {
+  const size = 340;
+  canvas.width = size * window.devicePixelRatio;
+  canvas.height = size * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+}
+
+function drawWheel() {
+  const size = 340;
+  const cx = size / 2, cy = size / 2, r = size / 2 - 10;
+  ctx.clearRect(0, 0, size, size);
+
+  const active = options.filter(opt => opt.text.trim() !== "");
+  if (active.length === 0) {
+    ctx.strokeStyle = "rgba(0,245,255,0.2)";
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    return;
+  }
+
+  const slice = (Math.PI * 2) / active.length;
+
+  active.forEach((opt, i) => {
+    const startA = angle + i * slice;
+    const endA = startA + slice;
+    const color = COLORS[i % COLORS.length];
+
+    ctx.fillStyle = color.bg;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, startA, endA); ctx.fill();
+    ctx.strokeStyle = color.main;
+    ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(startA + slice / 2);
+    ctx.fillStyle = "white";
+    ctx.shadowColor = color.main;
+    ctx.shadowBlur = 5;
+    ctx.font = "bold 13px Orbitron";
+    ctx.textAlign = "right";
+    ctx.fillText(opt.text.toUpperCase(), r - 25, 5);
+    ctx.restore();
+  });
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+  ctx.fillStyle = "#03030f";
+  ctx.fill();
+  ctx.strokeStyle = "#00f5ff";
+  ctx.stroke();
+}
+
+function addOption() {
+  if (options.length >= MAX) return;
+  const id = Date.now();
+  const obj = { id, text: "" };
+  options.push(obj);
+
+  const row = document.createElement('div');
+  row.className = 'word-row';
+  row.innerHTML = `
+    <input type="text" class="word-input" placeholder="Opzione...">
+    <button class="btn-del">✕</button>
+  `;
+
+  row.querySelector('input').addEventListener('input', (e) => {
+    obj.text = e.target.value;
+    drawWheel();
+  });
+
+  row.querySelector('.btn-del').addEventListener('click', () => {
+    row.classList.remove('visible');
+    setTimeout(() => {
+      row.remove();
+      options = options.filter(o => o.id !== id);
+      drawWheel();
+    }, 300);
+  });
+
+  wordListEl.appendChild(row);
+  requestAnimationFrame(() => row.classList.add('visible'));
+}
+
+document.getElementById('btnSpin').addEventListener('click', () => {
+  const active = options.filter(opt => opt.text.trim() !== "");
+  if (active.length < 2 || isSpinning) return;
+
+  isSpinning = true;
+  resultVal.textContent = "SPINNING...";
+  let duration = 4000;
+  let start = performance.now();
+  let startAngle = angle;
+  let totalRotation = Math.PI * 10 + Math.random() * Math.PI * 5;
+
+  function animate(now) {
+    let elapsed = now - start;
+    let t = Math.min(elapsed / duration, 1);
+    let ease = 1 - Math.pow(1 - t, 4);
+
+    angle = startAngle + totalRotation * ease;
+    drawWheel();
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      isSpinning = false;
+      const sliceSize = (Math.PI * 2) / active.length;
+      const normalizedAngle = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      const winIdx = Math.floor(((Math.PI * 1.5 - normalizedAngle + Math.PI * 2) % (Math.PI * 2)) / sliceSize);
+      resultVal.textContent = active[winIdx].text;
+    }
+  }
+  requestAnimationFrame(animate);
+});
+
+document.getElementById('btnAdd').addEventListener('click', addOption);
+document.getElementById('btnReset').addEventListener('click', () => location.reload());
+
+initCanvas();
+drawWheel();
+addOption();
+addOption();
+</script>
+</body>
+</html>
